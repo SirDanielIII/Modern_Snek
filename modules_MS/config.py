@@ -98,34 +98,8 @@ pos_y = cell_numberY // 2  # Middle Y Value of Screen
 score = 0
 highscore = [0, 0]  # First index stores highscore, second index stores score
 
-# User Events
-# Different Snek Speeds
-SCREEN_UPDATE_0 = pg.USEREVENT + 0
-pg.time.set_timer(SCREEN_UPDATE_0, 100)
-
-SCREEN_UPDATE_1 = pg.USEREVENT + 1
-pg.time.set_timer(SCREEN_UPDATE_1, 90)
-
-SCREEN_UPDATE_2 = pg.USEREVENT + 2
-pg.time.set_timer(SCREEN_UPDATE_2, 80)
-
-SCREEN_UPDATE_3 = pg.USEREVENT + 3
-pg.time.set_timer(SCREEN_UPDATE_3, 70)
-
-SCREEN_UPDATE_4 = pg.USEREVENT + 4
-pg.time.set_timer(SCREEN_UPDATE_4, 60)
-
-SCREEN_UPDATE_5 = pg.USEREVENT + 5
-pg.time.set_timer(SCREEN_UPDATE_5, 50)
-
-SCREEN_UPDATE_6 = pg.USEREVENT + 6
-pg.time.set_timer(SCREEN_UPDATE_6, 40)
-
-SCREEN_UPDATE_7 = pg.USEREVENT + 7
-pg.time.set_timer(SCREEN_UPDATE_7, 30)
-
-SCREEN_UPDATE_8 = pg.USEREVENT + 8
-pg.time.set_timer(SCREEN_UPDATE_8, 20)
+# Milliseconds per square at each speed level
+MOVE_INTERVALS_MS = (100, 90, 80, 70, 60, 50, 40, 30, 20)
 
 # Stopwatch Timer
 stopwatch_count = pg.USEREVENT + 9

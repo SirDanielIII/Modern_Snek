@@ -64,7 +64,11 @@ fruit_pos = Vector2(fruit_x, fruit_y)  # Creates vector of the apple; efficient 
 # Calculate Middle Y From Start Button
 snek_body = [Vector2(4, c.pos_y), Vector2(3, c.pos_y), Vector2(2, c.pos_y)]
 snek_direction = Vector2(0, 0)  # Sets No Initial Direction
-snek_current_direction = "NONE"
+turn_queue = []
+TURN_GRACE = 0.2  # Fraction of a square where a slightly late turn still counts
+turn_start_ms = None
+move_elapsed = 0
+move_duration = c.MOVE_INTERVALS_MS[0]
 new_block = False  # To Add A New Block Or Not To
 
 # Global Variables
@@ -103,7 +107,7 @@ def game_load():
     """
     # ------------------------------------------------------------------------------------------------------------------
     global snek_body, fruit_pos, go_back, transition, return_screen, \
-        snek_direction, snek_current_direction, pause_fade
+        snek_direction, move_elapsed, turn_start_ms, new_block, pause_fade
     # ------------------------------------------------------------------------------------------------------------------
     # Resize Image Assets
     if c.m_base_e:
@@ -204,9 +208,13 @@ def game_load():
     transition = False
     return_screen = 0
     snek_direction = Vector2(0, 0)  # Sets No Initial Direction
-    snek_current_direction = "NONE"  # Sets No Initial Direction
+    turn_queue.clear()
+    turn_start_ms = None
+    move_elapsed = 0
+    new_block = False
     pause_fade = 0  # Resets Pause Menu Fade
     c.score = 0  # Set Score to 0
+    fruit_timer()  # Reset speed before the first move
     # ------------------------------------------------------------------------------------------------------------------
     # Sets Timer Caps
     if c.cell_size == 50:
@@ -328,7 +336,7 @@ def fruit_timer():
 
 def update_head_graphics():
     """This function updates the snek head graphics"""
-    head_relation = snek_body[1] - snek_body[0]  # Calculates Direction Using Position of Head and Body
+    head_relation = -snek_direction if snek_direction else snek_body[1] - snek_body[0]
     if head_relation == Vector2(1, 0):  # Facing Left
         SA.snek_head = SA.head_left
     elif head_relation == Vector2(-1, 0):  # Facing Right
@@ -354,57 +362,101 @@ def update_tail_graphics():
 
 # ----------------------------------------------------------------------------------------------------------------------
 def draw_snek(screen):
-    """This function draws the snek graphics
-    Args:
-        screen::surface
-            Specifies screen to draw snek
-    """
+    """Slide the ends along the grid path, keeping the bends fixed to their cells."""
     update_head_graphics()
     update_tail_graphics()
+    size = c.cell_size
+    offset = round(size * move_elapsed / move_duration)
+    tail_offset = 0 if new_block else offset
+    tail_direction = snek_body[-2] - snek_body[-1]
+    head_travel = offset
+    head_offset = snek_direction * head_travel
+    if turn_start_ms:
+        # Blend from the displayed position into the turn without snapping back.
+        incoming = snek_body[0] - snek_body[1]
+        remaining = (move_duration - move_elapsed) / (move_duration - turn_start_ms)
+        correction = round(size * turn_start_ms / move_duration * remaining)
+        head_travel -= correction
+        head_offset = incoming * correction + snek_direction * head_travel
+    head_area = SA.snek_head.get_rect()
+    tail_area = SA.snek_tail.get_rect()
 
-    for idx, block in enumerate(snek_body):  # E.G. [1] = Vector2[X, Y]
-        x_pos = block.x * c.cell_size
-        y_pos = block.y * c.cell_size
-        block_rect = pg.Rect(x_pos, y_pos, c.cell_size, c.cell_size)
-
-        if idx == 0:  # Snek Head
-            screen.blit(SA.snek_head, block_rect)  # Draws Head
-        elif idx == len(snek_body) - 1:
-            screen.blit(SA.snek_tail, block_rect)  # Draws Tail
+    for idx in range(0 if snek_direction else 1, len(snek_body) - 1):
+        block = snek_body[idx]
+        behind = snek_body[idx + 1] - block
+        ahead = snek_body[idx - 1] - block if idx else snek_direction
+        area = pg.Rect(0, 0, size, size)
+        if ahead == -behind:
+            sprite = SA.body_horizontal if ahead.x else SA.body_vertical
+            # Only draw the strip exposed between a moving end and the next cell.
+            if idx == 0:
+                area = area.clip(area.move(behind * (size - offset)))
+            elif idx == len(snek_body) - 2:
+                area = area.clip(area.move(ahead * tail_offset))
         else:
-            previous_block = snek_body[idx + 1] - block
-            next_block = snek_body[idx - 1] - block
-            if previous_block.x == next_block.x:  # If both body parts have same X - Vertical
-                screen.blit(SA.body_vertical, block_rect)
-            elif previous_block.y == next_block.y:
-                screen.blit(SA.body_horizontal, block_rect)
+            corner = behind + ahead
+            if corner.y < 0:
+                sprite = SA.body_tl if corner.x < 0 else SA.body_tr
             else:
-                # Drawing Corners - Comparing Blocks
-                if previous_block.x == -1 and next_block.y == -1 or previous_block.y == -1 and next_block.x == -1:
-                    screen.blit(SA.body_tl, block_rect)  # Top Left Corner
-                elif previous_block.x == -1 and next_block.y == 1 or previous_block.y == 1 and next_block.x == -1:
-                    screen.blit(SA.body_bl, block_rect)  # Bottom Left Corner
-                elif previous_block.x == 1 and next_block.y == -1 or previous_block.y == -1 and next_block.x == 1:
-                    screen.blit(SA.body_tr, block_rect)  # Top Right Corner
-                elif previous_block.x == 1 and next_block.y == 1 or previous_block.y == 1 and next_block.x == 1:
-                    screen.blit(SA.body_br, block_rect)  # Bottom Left Corner
+                sprite = SA.body_bl if corner.x < 0 else SA.body_br
+            # Hide the flat ends where they overlap a bend. The artwork has
+            # a one-eighth-cell margin on either side of the body.
+            margin = round(size / 8)
+            if idx == 0:
+                head_area = head_area.clip(head_area.move(ahead * min(size - head_travel, margin)))
+                area = area.clip(area.move(-ahead * max(0, margin - head_travel)))
+            elif idx == len(snek_body) - 2:
+                tail_area = tail_area.clip(tail_area.move(behind * min(tail_offset, size // 2 + margin)))
+                area = area.clip(area.move(-behind * max(0, margin + tail_offset - size)))
+        screen.blit(sprite, block * size + area.topleft, area)
+
+    screen.blit(SA.snek_tail, snek_body[-1] * size + tail_direction * tail_offset + tail_area.topleft, tail_area)
+    screen.blit(SA.snek_head, snek_body[0] * size + head_offset + head_area.topleft, head_area)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-def move_snek():
-    """This function moves the snek"""
-    global snek_body, new_block, snek_direction
-    # Snake Directions Are Given From The Main Loop
-    if snek_current_direction != "NONE":
+def queue_turn(direction, sound):
+    """Keep a quick second turn, but let corrections replace pending inputs."""
+    if turn_queue and direction.dot(turn_queue[0][0]) == 0:
+        # Perpendicular to the first turn: set or revise the second turn.
+        turn_queue[1:] = [(direction, sound)]
+        return
+
+    # Revising the first turn also cancels any follow-up based on it.
+    heading = snek_direction or (snek_body[0] - snek_body[1])
+    if direction != snek_direction and direction != -heading:
+        turn_queue[:] = [(direction, sound)]
+
+
+def advance_snek(elapsed_ms):
+    """Apply at most one turn per square and check every square crossed this frame."""
+    global move_elapsed, move_duration, snek_direction, new_block, turn_start_ms
+    if c.pause or not (snek_direction or turn_queue):
+        return
+    while elapsed_ms > 0 and not c.dead:
+        if move_elapsed == 0:
+            move_duration = c.MOVE_INTERVALS_MS[speed_level if c.speed_increase_e else 0]
+        # Allow a late turn on a straight, never two turns on the same square.
+        if turn_queue and turn_start_ms is None and move_elapsed <= move_duration * TURN_GRACE:
+            snek_direction, sound = turn_queue.pop(0)
+            turn_start_ms = move_elapsed
+            channel = c.channel4 if snek_direction.y else c.channel5
+            channel.play(sound)
+
+        move_elapsed += elapsed_ms
+        if move_elapsed < move_duration:
+            return
+        elapsed_ms = move_elapsed - move_duration
+        move_elapsed = 0
+        turn_start_ms = None
+        snek_body.insert(0, snek_body[0] + snek_direction)
         if new_block:
-            snek_body_copy = snek_body[:]  # Don't delete anything
-            snek_body_copy.insert(0, snek_body_copy[0] + snek_direction)  # Inserts head at beginning of list
-            snek_body = snek_body_copy[:]
             new_block = False
         else:
-            snek_body_copy = snek_body[:-1]  # Gives first two elements
-            snek_body_copy.insert(0, snek_body_copy[0] + snek_direction)  # Inserts head at beginning of list
-            snek_body = snek_body_copy[:]
+            snek_body.pop()
+        check_collision()
+        fruit_timer()
+        check_fail_snek()
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -523,7 +575,7 @@ def stopwatch():
 def display_stopwatch():
     """Calculates and displays the stopwatch values"""
     global output_string, fruit_time_c, start_ticks, fruit_pause, wait
-    if not c.pause and snek_current_direction != "NONE":  # If paused or not moving
+    if not c.pause and (snek_direction or turn_queue):
         time_start()  # Start timer
     else:
         time_stop()  # Stop timer
@@ -672,18 +724,17 @@ def main_snek(screen, click, clock, fps, dt):
             when it's multiplied by any variable speed. Currently runs at 60FPS (16.7ms)
             --> https://www.youtube.com/watch?v=OmkAUzvwsDk&t=142s
     """
-    global snek_direction, snek_current_direction, pause_c, pause_fade, \
+    global pause_c, pause_fade, \
         resume_c, options_c, htp_c, quit_c, resume, go_back, return_screen, transition
     mx, my = pg.mouse.get_pos()
     # ------------------------------------------------------------------------------------------------------------------
     if not c.dead:  # If Snake Isn't Dead
+        # dt is measured in 60 FPS frames. Limit catch-up after a window stall.
+        advance_snek(min(dt * 1000 / 60, 200))
         play_screen.blit(grid_surface, (0, 0))  # Blit Pre-generated grid to save FPS
         display_hud(game_screen)
         draw_fruit(play_screen)
         draw_snek(play_screen)
-        check_collision()
-        fruit_timer()
-        check_fail_snek()
         highscore()
         blit_game(screen)  # Blit Screens
         # --------------------------------------------------------------------------------------------------------------
