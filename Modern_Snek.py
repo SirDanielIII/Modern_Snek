@@ -1,5 +1,5 @@
 # -----------------------------------------------------------#----------#
-# Modern Snek v1.02 Full Release by Sir Daniel III           #----------#
+# Modern Snek v1.1 Full Release by Sir Daniel III           #----------#
 # Coded by Daniel Zhuo | Grade 11 Computer Science (ICS3U1)  #----------#
 # -----------------------------------------------------------#----------#
 # Features:                                                  #----------#
@@ -54,16 +54,16 @@ FPS = 165
 # Global VariablesBigNoodleTitling
 running = True  # Runs The Game Loop
 small_font = pg.font.Font("resources_MS/Big Noodle Titling.ttf", 25)  # FPS Counter Font
-last_time = time.time()  # Used for Delta Time (Framerate Independence)
+last_time = time.perf_counter()  # Used for Delta Time (Framerate Independence)
 
 # ------------------------------------------- Main Program Loop --------------------------------------------------------
 while running:
     global trans_alpha
     # ------------------------------------------------------------------------------------------------------------------
     # Framerate Independence
-    dt = time.time() - last_time
-    dt *= 60
-    last_time = time.time()
+    now = time.perf_counter()
+    dt = (now - last_time) * 60
+    last_time = now
     # ------------------------------------------------------------------------------------------------------------------
     click = False  # Resets Click Variable
     # ------------------------------------------------------------------------------------------------------------------
@@ -78,85 +78,23 @@ while running:
         if event.type == pg.MOUSEBUTTONUP:  # Reset Mouse Down value when button is released
             if event.button == 1:  # Left Mouse Button
                 c.mouse_down = False
-        if c.state == 7 and not c.pause:  # These conditions only work during the game
-            # Snek Speeds
-            if c.speed_increase_e:  # Only Change Speed When Setting is Enable
-                if m_MS_game.speed_level == 0:
-                    if event.type == c.SCREEN_UPDATE_0:
-                        m_MS_game.move_snek()
-                elif m_MS_game.speed_level == 1:
-                    if event.type == c.SCREEN_UPDATE_1:
-                        m_MS_game.move_snek()
-                elif m_MS_game.speed_level == 2:
-                    if event.type == c.SCREEN_UPDATE_2:
-                        m_MS_game.move_snek()
-                elif m_MS_game.speed_level == 3:
-                    if event.type == c.SCREEN_UPDATE_3:
-                        m_MS_game.move_snek()
-                elif m_MS_game.speed_level == 4:
-                    if event.type == c.SCREEN_UPDATE_4:
-                        m_MS_game.move_snek()
-                elif m_MS_game.speed_level == 5:
-                    if event.type == c.SCREEN_UPDATE_5:
-                        m_MS_game.move_snek()
-                elif m_MS_game.speed_level == 6:
-                    if event.type == c.SCREEN_UPDATE_6:
-                        m_MS_game.move_snek()
-                elif m_MS_game.speed_level == 7:
-                    if event.type == c.SCREEN_UPDATE_7:
-                        m_MS_game.move_snek()
-                elif m_MS_game.speed_level == 8:
-                    if event.type == c.SCREEN_UPDATE_8:
-                        m_MS_game.move_snek()
-            else:
-                if event.type == c.SCREEN_UPDATE_0:
-                    m_MS_game.move_snek()
+        if c.state == 7 and not c.pause and not c.dead:  # These conditions only work during the game
             if event.type == pg.KEYDOWN:  # Includes WASD/Arrow Key Mods
                 # Pause Menu
                 if event.key == pg.K_ESCAPE:
                     c.pause = True
                     c.channel3.play(a.m_click)  # Click Sound
                 # Snek Movement
-                if event.key == pg.K_w and c.WASD_e or not c.WASD_e and event.key == pg.K_UP:
-                    if m_MS_game.snek_direction.y != 1:  # Prevents going backwards
-                        m_MS_game.snek_direction = Vector2(0, -1)
-                        if m_MS_game.snek_current_direction != "UP":  # Don't repeat sfx when in same direction
-                            if not c.m_daniel_e:
-                                c.channel4.play(a.move_up)  # Normal Sound
-                            else:
-                                c.channel4.play(a.daniel_up)  # Daniel Sound (If enabled)
-                        m_MS_game.snek_current_direction = "UP"
-                elif event.key == pg.K_s and c.WASD_e or not c.WASD_e and event.key == pg.K_DOWN:
-                    if m_MS_game.snek_direction.y != -1:  # Prevents going backwards
-                        m_MS_game.snek_direction = Vector2(0, 1)
-                        if m_MS_game.snek_current_direction != "DOWN":  # Don't repeat sfx when in same direction
-                            if not c.m_daniel_e:
-                                c.channel4.play(a.move_down)  # Normal Sound
-                            else:
-                                c.channel4.play(a.daniel_down)  # Daniel Sound (If enabled)
-                        m_MS_game.snek_current_direction = "DOWN"
-                elif event.key == pg.K_a and c.WASD_e or not c.WASD_e and event.key == pg.K_LEFT:
-                    if m_MS_game.snek_direction.x != 1:
-                        m_MS_game.snek_direction = Vector2(-1, 0)
-                        if m_MS_game.snek_current_direction != "LEFT":  # Don't repeat sfx when in same direction
-                            if not c.m_daniel_e:
-                                c.channel5.play(a.move_left)  # Normal Sound
-                            else:
-                                c.channel5.play(a.daniel_left)  # Daniel Sound (If enabled)
-                        m_MS_game.snek_current_direction = "LEFT"
-                elif event.key == pg.K_d and c.WASD_e or not c.WASD_e and event.key == pg.K_RIGHT:
-                    if m_MS_game.snek_direction.x != -1:  # Prevents going backwards
-                        m_MS_game.snek_direction = Vector2(1, 0)
-                        if m_MS_game.snek_current_direction != "RIGHT":  # Don't repeat sfx when in same direction
-                            if not c.m_daniel_e:
-                                c.channel5.play(a.move_right)  # Normal Sound
-                            else:
-                                c.channel5.play(a.daniel_right)  # Daniel Sound (If enabled)
-                        m_MS_game.snek_current_direction = "RIGHT"
+                elif event.key == (pg.K_w if c.WASD_e else pg.K_UP):
+                    m_MS_game.queue_turn(Vector2(0, -1), a.daniel_up if c.m_daniel_e else a.move_up)
+                elif event.key == (pg.K_s if c.WASD_e else pg.K_DOWN):
+                    m_MS_game.queue_turn(Vector2(0, 1), a.daniel_down if c.m_daniel_e else a.move_down)
+                elif event.key == (pg.K_a if c.WASD_e else pg.K_LEFT):
+                    m_MS_game.queue_turn(Vector2(-1, 0), a.daniel_left if c.m_daniel_e else a.move_left)
+                elif event.key == (pg.K_d if c.WASD_e else pg.K_RIGHT):
+                    m_MS_game.queue_turn(Vector2(1, 0), a.daniel_right if c.m_daniel_e else a.move_right)
             if event.type == c.stopwatch_count:  # Event that happens every 10 milliseconds
                 m_MS_game.stopwatch()  # Count Seconds
-    # Bug: If you head one direction, press another direction that's not opposite, it resets the current direction,
-    # and allows the snek to go back into itself
     # ------------------------------------------------------------------------------------------------------------------
     # Main Function Programs
     if c.state == 0:  # Bootup
