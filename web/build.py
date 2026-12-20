@@ -137,8 +137,7 @@ def build():
         package(tmp, dist)
         for name in ("index.html", "game.js", "audio.js"):
             shutil.copyfile(WEB / name, dist / name)
-        for name in ("main_menu_logo.png", "logo.png"):
-            shutil.copyfile(ROOT / "resources_MS" / name, dist / name)
+        shutil.copyfile(ROOT / "resources_MS/logo.png", dist / "logo.png")
         with ZipFile(tmp / ARCHIVE.name, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
             for path in sorted(dist.rglob("*")):
                 if path.is_file():

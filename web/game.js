@@ -1,8 +1,6 @@
 import { mixer } from "./audio.js";
 
 const controls = document.querySelector("#controls");
-const loading = document.querySelector("#loading");
-const status = document.querySelector("#status");
 const canvas = document.querySelector("#canvas");
 
 async function get(path) {
@@ -13,11 +11,10 @@ async function get(path) {
 
 function failed(error) {
   console.error(error);
-  loading.hidden = false;
   const retry = document.createElement("a");
   retry.href = location.href;
   retry.textContent = "Reload game";
-  status.replaceChildren("The game couldn't load. ", retry);
+  document.body.replaceChildren(retry);
 }
 
 async function start() {
@@ -34,7 +31,6 @@ async function start() {
     get("game.data").then(r => r.arrayBuffer())
   ]);
   if (bytes.byteLength !== metadata.remote_package_size) throw new Error("Incomplete game data");
-  status.textContent = "Starting game…";
   await py.loadPackage("pygame-ce");
   py.canvas.setCanvas2D(canvas);
   py.registerJsModule("web_mixer", mixer(sound));
@@ -71,7 +67,6 @@ async function start() {
     event.preventDefault();
     if (!event.repeat) key(name);
   });
-  loading.hidden = true;
   let due = 0;
   function animate(now) {
     try {

@@ -7,27 +7,19 @@
   <link rel="icon" href="logo.png">
   <style>
     body { margin: 0; background: #101813; color: white; height: 100dvh; display: grid; place-items: center; overflow: hidden }
-    main { width: min(100vw, 177.77778dvh); aspect-ratio: 16/9; position: relative; container-type: inline-size }
+    main { width: min(100vw, 177.77778dvh); aspect-ratio: 16/9; position: relative }
     canvas, #controls { position: absolute; inset: 0; width: 100% !important; height: 100% !important }
-    canvas { pointer-events: none }
+    canvas { pointer-events: none; background: black }
     #controls { touch-action: none; user-select: none; outline: none }
     #controls:focus-visible { outline: 3px solid #fdc328; outline-offset: -3px }
-    #loading { position: absolute; inset: 0; text-align: center; align-content: center;
-      background: conic-gradient(#487631 25%, #548738 0 50%, #487631 0 75%, #548738 0) 0 0 / 6.25cqw 6.25cqw;
-      font: bold 1.9cqw system-ui, sans-serif }
-    #loading img { display: block; width: 78%; margin: 0 auto 4cqw }
-    #loading a { color: white }
+    a { color: inherit }
   </style>
 </head>
 <body>
   <main>
     <canvas id="canvas" width="1600" height="900" aria-label="Modern Snek"></canvas>
     <div id="controls" tabindex="0" role="application" aria-label="Modern Snek. Use WASD to move and Escape to pause."></div>
-    <div id="loading" role="status">
-      <img src="main_menu_logo.png" alt="Modern Snek">
-      <span id="status">Loading game…</span>
-    </div>
   </main>
-  <script type="module" src="game.js"></script>
+  <script type="module" src="game.js?v=2"></script>
 </body>
 </html>
