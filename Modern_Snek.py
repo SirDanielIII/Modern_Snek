@@ -23,6 +23,9 @@ import time
 import pygame as pg
 from pygame.math import Vector2
 
+# config starts Pygame timers as soon as it is imported.
+pg.init()
+
 from modules_MS import config as c
 from modules_MS import m_MS_boot  # Boot Menu
 from modules_MS import m_MS_audio_sys as a  # Audio System
@@ -37,9 +40,6 @@ from modules_MS.m_MS_credits import game_credits  # Game Credits
 from modules_MS.m_MS_end import end  # End Screen
 from modules_MS.m_MS_mode import mode  # Choose Mode
 from modules_MS.m_MS_quit import quit_game  # Quit Game
-
-# Initialization
-pg.init()
 
 # Surface & Window
 surface = pg.display.set_mode((c.width, c.height), flags=pg.HWSURFACE and pg.DOUBLEBUF)  # Main Screen
