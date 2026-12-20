@@ -1,5 +1,5 @@
 # -----------------------------------------------------------#----------#
-# Modern Snek v1.02 Full Release by Sir Daniel III           #----------#
+# Modern Snek v1.03 Full Release by Sir Daniel III           #----------#
 # Coded by Daniel Zhuo | Grade 11 Computer Science (ICS3U1)  #----------#
 # -----------------------------------------------------------#----------#
 # Features:                                                  #----------#
